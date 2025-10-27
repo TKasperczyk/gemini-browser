@@ -1,0 +1,3 @@
+{
+	"defaultTemplate": "Task: Download my latest paid invoices from the following services:\n\n1. ChatGPT: https://chatgpt.com/#settings/Account\n2. Claude: https://claude.ai/settings/billing\n3. Vultr: https://my.vultr.com/billing/#billinghistory\n\nInstructions:\n- Navigate to each billing page using the links above\n- Download the most recent paid invoice from each service\n- Note the invoice number, date, and amount for each download\n- After downloading all invoices, provide a summary report with:\n  * Service name\n  * Invoice number/reference\n  * Invoice date\n  * Amount\n\nImportant: If you encounter any login walls or issues accessing any service, stop and let me know which service is blocked."
+}
