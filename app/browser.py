@@ -163,6 +163,7 @@ class BrowserController:
                 "--safebrowsing-disable-extension-blacklist",
                 "--disable-popup-blocking",
             ],
+            ignore_default_args=["--disable-extensions"],
             chromium_sandbox=False,
         )
         self._context = context
