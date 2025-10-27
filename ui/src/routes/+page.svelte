@@ -10,12 +10,12 @@
 	import StatusIndicator from '$lib/components/StatusIndicator.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import TextArea from '$lib/components/TextArea.svelte';
-import { panelClasses } from '$lib/styles/panels';
-import { LABEL_TEXT_BASE, LABEL_TEXT_MUTED } from '$lib/styles/typography';
-import { ConnectionManager } from '$lib/client/connection';
+	import { panelClasses } from '$lib/styles/panels';
+	import { LABEL_TEXT_BASE, LABEL_TEXT_MUTED } from '$lib/styles/typography';
+	import { ConnectionManager } from '$lib/client/connection';
 	import { ClipboardList, Loader2, Send } from 'lucide-svelte';
 	import type { PageProps } from './$types';
-import { createAgentSession } from './agent-session.svelte';
+	import { createAgentSession } from './agent-session.svelte';
 
 	const STORAGE_KEY_TEMPLATE = 'geminiBrowserTaskTemplate';
 	const STORAGE_KEY_AUTO_APPROVE = 'autoApproveConfirmations';
@@ -25,20 +25,20 @@ import { createAgentSession } from './agent-session.svelte';
 		'flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer transition-colors hover:border-[var(--color-accent)]/30'
 	);
 
-let { data }: PageProps = $props();
+	let { data }: PageProps = $props();
 
-let connection: ConnectionManager | null = null;
-let messageText = $state('');
-let templateValue = $state('');
-let templateOpen = $state(false);
-let templateLoaded = $state(false);
-let screenshotLabel = $state('');
-let autoApprove = $state(false);
-let isConnected = $state(false);
-let templateTextarea: HTMLTextAreaElement | null = $state(null);
-let messageTextarea: HTMLTextAreaElement | null = $state(null);
+	let connection: ConnectionManager | null = null;
+	let messageText = $state('');
+	let templateValue = $state('');
+	let templateOpen = $state(false);
+	let templateLoaded = $state(false);
+	let screenshotLabel = $state('');
+	let autoApprove = $state(false);
+	let isConnected = $state(false);
+	let templateTextarea: HTMLTextAreaElement | null = $state(null);
+	let messageTextarea: HTMLTextAreaElement | null = $state(null);
 
-let autoApproveLoaded = false;
+	let autoApproveLoaded = false;
 
 	function endpointFromLocation(): string {
 		if (!browser) return '';
@@ -46,21 +46,21 @@ let autoApproveLoaded = false;
 		return `${protocol}://${window.location.host}/ws`;
 	}
 
-function sendConfirmation(actionId: string, confirmed: boolean): boolean {
-	return (
-		connection?.send({
-			type: 'confirmation_response',
-			action_id: actionId,
-			confirmed
-		}) ?? false
-	);
-}
+	function sendConfirmation(actionId: string, confirmed: boolean): boolean {
+		return (
+			connection?.send({
+				type: 'confirmation_response',
+				action_id: actionId,
+				confirmed
+			}) ?? false
+		);
+	}
 
-const session = createAgentSession({
-	maxActionItems: MAX_ACTION_ITEMS,
-	autoApprove: () => autoApprove,
-	sendConfirmation
-});
+	const session = createAgentSession({
+		maxActionItems: MAX_ACTION_ITEMS,
+		autoApprove: () => autoApprove,
+		sendConfirmation
+	});
 
 	onMount(() => {
 		if (!browser) {
@@ -204,89 +204,89 @@ const session = createAgentSession({
 		screenshotLabel = `Updated ${now.toLocaleTimeString()}`;
 	});
 
-function initializeConnection(): void {
-	const endpoint = endpointFromLocation();
-	isConnected = false;
+	function initializeConnection(): void {
+		const endpoint = endpointFromLocation();
+		isConnected = false;
 
-	connection = new ConnectionManager(
-		endpoint,
-		{
-			onOpen: () => {
-				session.setConnectionState(true);
-				session.setStatus('connected', 'Connected to agent.');
-				isConnected = true;
+		connection = new ConnectionManager(
+			endpoint,
+			{
+				onOpen: () => {
+					session.setConnectionState(true);
+					session.setStatus('connected', 'Connected to agent.');
+					isConnected = true;
+				},
+				onClose: () => {
+					session.clearThinkingMessages();
+					session.setConnectionState(false);
+					if (session.status.kind !== 'error') {
+						session.setStatus('warning', DEFAULT_RECONNECT_STATUS);
+					}
+					isConnected = false;
+				},
+				onError: () => {
+					session.setConnectionState(false);
+					session.setStatus('error', 'WebSocket error – check server logs.');
+					isConnected = false;
+				},
+				onMessage: (payload) => session.handleAgentEvent(payload)
 			},
-			onClose: () => {
-				session.clearThinkingMessages();
-				session.setConnectionState(false);
-				if (session.status.kind !== 'error') {
-					session.setStatus('warning', DEFAULT_RECONNECT_STATUS);
-				}
-				isConnected = false;
-			},
-			onError: () => {
-				session.setConnectionState(false);
-				session.setStatus('error', 'WebSocket error – check server logs.');
-				isConnected = false;
-			},
-			onMessage: (payload) => session.handleAgentEvent(payload)
-		},
-		{ baseDelay: 750, maxDelay: 6_000 }
-	);
+			{ baseDelay: 750, maxDelay: 6_000 }
+		);
 
-	connection.connect();
-}
-
-function handleSubmit(): void {
-	const text = messageText.trim();
-	if (!text) {
-		return;
+		connection.connect();
 	}
-	const handled =
-		connection?.send({
-			type: 'user_message',
-			text
-		}) ?? false;
-	if (handled) {
-		messageText = '';
-		session.setStatus('success', 'Sent.');
-	} else {
-		session.setStatus('warning', 'Unable to send – reconnecting…');
+
+	function handleSubmit(): void {
+		const text = messageText.trim();
+		if (!text) {
+			return;
+		}
+		const handled =
+			connection?.send({
+				type: 'user_message',
+				text
+			}) ?? false;
+		if (handled) {
+			messageText = '';
+			session.setStatus('success', 'Sent.');
+		} else {
+			session.setStatus('warning', 'Unable to send – reconnecting…');
+		}
 	}
-}
 
-function handleAllow(): void {
-	const request = session.pendingConfirmation;
-	if (!request) return;
-	const handled = sendConfirmation(request.actionId, true);
-	if (!handled) {
-		session.setStatus('warning', 'Unable to send – reconnecting…');
+	function handleAllow(): void {
+		const request = session.pendingConfirmation;
+		if (!request) return;
+		const handled = sendConfirmation(request.actionId, true);
+		if (!handled) {
+			session.setStatus('warning', 'Unable to send – reconnecting…');
+		}
 	}
-}
 
-function handleDeny(): void {
-	const request = session.pendingConfirmation;
-	if (!request) return;
-	const handled = sendConfirmation(request.actionId, false);
-	if (!handled) {
-		session.setStatus('warning', 'Unable to send – reconnecting…');
+	function handleDeny(): void {
+		const request = session.pendingConfirmation;
+		if (!request) return;
+		const handled = sendConfirmation(request.actionId, false);
+		if (!handled) {
+			session.setStatus('warning', 'Unable to send – reconnecting…');
+		}
 	}
-}
 
-function toggleTemplate(): void {
-	templateOpen = !templateOpen;
-}
+	function toggleTemplate(): void {
+		templateOpen = !templateOpen;
+	}
 
-function useTemplate(): void {
-	if (!templateValue) return;
-	messageText = templateValue;
-	templateOpen = false;
-	requestAnimationFrame(() => messageTextarea?.focus());
-}
+	function useTemplate(): void {
+		if (!templateValue) return;
+		messageText = templateValue;
+		templateOpen = false;
+		requestAnimationFrame(() => messageTextarea?.focus());
+	}
 
-function cancelTemplate(): void {
-	templateOpen = false;
-}
+	function cancelTemplate(): void {
+		templateOpen = false;
+	}
 </script>
 
 <svelte:head>

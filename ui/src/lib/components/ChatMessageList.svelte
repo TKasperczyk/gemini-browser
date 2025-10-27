@@ -18,12 +18,12 @@
 			return getSystemClasses(message.level);
 		}
 
-	return message.author === 'user'
-		? 'self-end max-w-[82%] rounded-2xl bg-[var(--color-accent)] px-4 py-2.5 text-sm leading-relaxed text-white shadow-[var(--shadow-sm)] break-words whitespace-pre-wrap'
-		: classList(
-				'self-start max-w-[82%] rounded-2xl border border-[var(--color-accent)]/35 bg-[var(--color-accent)]/12 px-4 py-2.5 text-sm leading-relaxed text-[var(--color-text)] shadow-[var(--shadow-md)] backdrop-blur-[2px] break-words whitespace-pre-wrap',
-				message.thinking ? 'flex items-center gap-2 text-[var(--color-text-secondary)]' : ''
-			);
+		return message.author === 'user'
+			? 'self-end max-w-[82%] rounded-2xl bg-[var(--color-accent)] px-4 py-2.5 text-sm leading-relaxed text-white shadow-[var(--shadow-sm)] break-words whitespace-pre-wrap'
+			: classList(
+					'self-start max-w-[82%] rounded-2xl border border-[var(--color-accent)]/35 bg-[var(--color-accent)]/12 px-4 py-2.5 text-sm leading-relaxed text-[var(--color-text)] shadow-[var(--shadow-md)] backdrop-blur-[2px] break-words whitespace-pre-wrap',
+					message.thinking ? 'flex items-center gap-2 text-[var(--color-text-secondary)]' : ''
+				);
 	}
 
 	function getSystemClasses(level: ChatMessage['level'] = 'info'): string {
@@ -31,18 +31,18 @@
 			return 'w-full max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 px-4 py-3 text-xs font-mono leading-relaxed text-[var(--color-text)] shadow-[var(--shadow-sm)]';
 		}
 
-	const toneClasses: Record<'info' | 'warning' | 'success', string> = {
-		info: LABEL_TEXT_MUTED,
-		warning: `${LABEL_TEXT_MUTED} text-[var(--color-warning)]`,
-		success: `${LABEL_TEXT_MUTED} text-[var(--color-success)]`
-	};
+		const toneClasses: Record<'info' | 'warning' | 'success', string> = {
+			info: LABEL_TEXT_MUTED,
+			warning: `${LABEL_TEXT_MUTED} text-[var(--color-warning)]`,
+			success: `${LABEL_TEXT_MUTED} text-[var(--color-success)]`
+		};
 
-	const tone = level === 'warning' || level === 'success' ? level : 'info';
+		const tone = level === 'warning' || level === 'success' ? level : 'info';
 
-	return classList(
-		'self-center rounded-full border border-[var(--color-border)] bg-[var(--color-panel)] px-4 py-2',
-		toneClasses[tone]
-	);
+		return classList(
+			'self-center rounded-full border border-[var(--color-border)] bg-[var(--color-panel)] px-4 py-2',
+			toneClasses[tone]
+		);
 	}
 
 	function handleScroll(): void {

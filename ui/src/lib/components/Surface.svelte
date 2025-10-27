@@ -36,7 +36,14 @@
 	});
 
 	const classes = $derived(
-		classList(baseClass, radius, padding, toneClasses[tone] ?? toneClasses.default, borderClass, className)
+		classList(
+			baseClass,
+			radius,
+			padding,
+			toneClasses[tone] ?? toneClasses.default,
+			borderClass,
+			className
+		)
 	);
 </script>
 

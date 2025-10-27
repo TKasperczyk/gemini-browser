@@ -15,7 +15,7 @@
 		value = $bindable(''),
 		rows,
 		element = $bindable<HTMLTextAreaElement | null>(null),
-	class: className = '',
+		class: className = '',
 		...rest
 	}: Props & HTMLAttributes<HTMLTextAreaElement> = $props();
 

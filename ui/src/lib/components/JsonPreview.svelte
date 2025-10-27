@@ -13,7 +13,7 @@
 		value,
 		indent = 2,
 		fallback = '{}',
-	class: className = '',
+		class: className = '',
 		...rest
 	}: Props & HTMLAttributes<HTMLPreElement> = $props();
 

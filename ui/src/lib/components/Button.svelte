@@ -14,10 +14,10 @@
 	let {
 		variant = 'primary',
 		type = 'button',
-	class: className = '',
-	children,
-	disabled = false,
-	onclick,
+		class: className = '',
+		children,
+		disabled = false,
+		onclick,
 		...rest
 	}: Props & HTMLAttributes<HTMLButtonElement> = $props();
 
