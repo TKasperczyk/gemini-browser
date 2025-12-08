@@ -195,8 +195,8 @@
 			screenshotLabel = '';
 			return;
 		}
-		const src = session.screenshot;
-		if (!src) {
+		const list = session.screenshots;
+		if (!list.length) {
 			screenshotLabel = '';
 			return;
 		}
@@ -217,7 +217,7 @@
 					isConnected = true;
 				},
 				onClose: () => {
-					session.clearThinkingMessages();
+					session.removeThinkingPlaceholder();
 					session.setConnectionState(false);
 					if (session.status.kind !== 'error') {
 						session.setStatus('warning', DEFAULT_RECONNECT_STATUS);
@@ -431,7 +431,11 @@
 					headerClass="border-b border-[var(--color-border)] px-4 py-3"
 					bodySpacing=""
 				>
-					<ScreenshotPanel src={session.screenshot} lastUpdatedLabel={screenshotLabel} />
+					<ScreenshotPanel
+						screenshots={session.screenshots}
+						video={session.video}
+						lastUpdatedLabel={screenshotLabel}
+					/>
 				</SectionCard>
 
 				{#snippet actionCountSnippet()}

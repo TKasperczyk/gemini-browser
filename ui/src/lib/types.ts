@@ -2,7 +2,7 @@ export interface ChatMessage {
 	id: string;
 	author: 'user' | 'agent' | 'system';
 	text: string;
-	kind: 'message' | 'system';
+	kind: 'message' | 'system' | 'thought';
 	level?: 'info' | 'warning' | 'error' | 'success';
 	thinking?: boolean;
 }

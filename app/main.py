@@ -1,4 +1,5 @@
 import logging
+import os
 import traceback
 import uuid
 from contextlib import asynccontextmanager
@@ -16,11 +17,37 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 UI_BUILD_DIR = ROOT_DIR / "ui" / "build"
 INDEX_PATH = UI_BUILD_DIR / "index.html"
 
+# Configure app-level logging to show context window debugging
+logging.basicConfig(
+    level=logging.DEBUG if os.environ.get("DEBUG") else logging.INFO,
+    format="%(levelname)s:%(name)s:%(message)s",
+)
+# Always enable debug for our app modules
+logging.getLogger("app").setLevel(logging.DEBUG)
+
 logger = logging.getLogger(__name__)
+
+
+class WebSocketPingPongFilter(logging.Filter):
+    """Filter out noisy websocket ping/pong debug messages."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage().lower()
+        if "ping" in msg or "pong" in msg or "keepalive" in msg:
+            return False
+        return True
+
+
+def _setup_logging_filters() -> None:
+    """Apply filters to reduce log noise."""
+    ping_filter = WebSocketPingPongFilter()
+    for logger_name in ["uvicorn", "uvicorn.error", "websockets", "websockets.protocol"]:
+        logging.getLogger(logger_name).addFilter(ping_filter)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    _setup_logging_filters()
     manager = AgentManager()
     app.state.manager = manager
     try:

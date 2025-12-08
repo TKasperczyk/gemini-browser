@@ -22,10 +22,21 @@ class ConversationHistory:
     def contents(self) -> List[Content]:
         return self._contents
 
-    def add_user_turn(self, text: str, screenshot_bytes: bytes) -> None:
-        parts = [Part(text=text)]
+    def add_user_turn(
+        self,
+        text: str,
+        screenshot_bytes: bytes,
+        video_file: Optional[types.File] = None,
+    ) -> None:
+        parts: List[Part] = [Part(text=text)]
         if screenshot_bytes:
             parts.append(Part.from_bytes(data=screenshot_bytes, mime_type="image/png"))
+        # Attach video of agent's actions since last user message (via Files API)
+        if video_file:
+            parts.append(Part.from_uri(
+                file_uri=video_file.uri,
+                mime_type=video_file.mime_type or "video/webm",
+            ))
         self._contents.append(Content(role="user", parts=parts))
 
     def add_candidate(self, candidate: types.Candidate) -> None:
@@ -39,42 +50,52 @@ class ConversationHistory:
         self._contents.append(Content(role="user", parts=parts))
 
     def log_request_summary(self) -> None:
-        summary_parts: List[str] = []
-        total_entries = len(self._contents)
-        start_index = max(0, total_entries - MAX_HISTORY_LOG_ENTRIES)
-        trimmed = self._contents[start_index:]
+        """Log full context window details for debugging."""
+        lines = [
+            "=" * 80,
+            f"CONTEXT WINDOW for session {self._session_id} ({len(self._contents)} turns)",
+            "=" * 80,
+        ]
 
-        if start_index > 0:
-            summary_parts.append(f"... ({start_index} earlier turns omitted)")
+        for idx, content in enumerate(self._contents):
+            lines.append("-" * 40)
+            lines.append(f"Turn {idx} | role={content.role} | {len(content.parts or [])} parts")
 
-        for idx, content in enumerate(trimmed, start=start_index):
-            part_descriptions: List[str] = []
-            for part in content.parts or []:
-                if getattr(part, "text", None):
+            for part_idx, part in enumerate(content.parts or []):
+                if getattr(part, "thought", False):
                     text = part.text or ""
-                    snippet = text[:40].replace("\n", " ")
-                    part_descriptions.append(f"text:{snippet!r}")
+                    lines.append(f"  Part {part_idx}: THOUGHT ({len(text)} chars): {text[:100].replace(chr(10), ' ')}...")
+                elif getattr(part, "text", None):
+                    text = part.text or ""
+                    lines.append(f"  Part {part_idx}: TEXT ({len(text)} chars): {text[:200].replace(chr(10), ' ')}...")
                 elif part.inline_data:
-                    length = len(part.inline_data.data or b"")
-                    part_descriptions.append(
-                        f"inline:{part.inline_data.mime_type} len={length}"
-                    )
+                    data_len = len(part.inline_data.data or b"")
+                    lines.append(f"  Part {part_idx}: INLINE_DATA mime={part.inline_data.mime_type} size={data_len} bytes")
                 elif part.function_call:
-                    part_descriptions.append(f"call:{part.function_call.name}")
+                    call = part.function_call
+                    args_str = str(dict(call.args or {}))[:200]
+                    lines.append(f"  Part {part_idx}: FUNCTION_CALL name={call.name} args={args_str}")
                 elif part.function_response:
-                    part_descriptions.append(
-                        f"function_response:{part.function_response.name}"
-                    )
+                    resp = part.function_response
+                    # Log response dict (without binary data)
+                    resp_dict = dict(resp.response or {})
+                    resp_str = str(resp_dict)[:200]
+                    # Count parts in function response
+                    resp_parts = getattr(resp, "parts", None) or []
+                    parts_info = []
+                    for rp in resp_parts:
+                        if hasattr(rp, "inline_data") and rp.inline_data:
+                            parts_info.append(f"{rp.inline_data.mime_type}:{len(rp.inline_data.data or b'')}b")
+                        elif hasattr(rp, "file_data") and rp.file_data:
+                            parts_info.append(f"file:{rp.file_data.mime_type}")
+                    lines.append(f"  Part {part_idx}: FUNCTION_RESPONSE name={resp.name} response={resp_str} parts=[{', '.join(parts_info)}]")
+                elif part.file_data:
+                    lines.append(f"  Part {part_idx}: FILE_DATA uri={part.file_data.file_uri} mime={part.file_data.mime_type}")
                 else:
-                    part_descriptions.append("other")
-            summary_parts.append(
-                f"{content.role}[{idx}]: {' | '.join(part_descriptions)}"
-            )
-        LOGGER.info(
-            "Preparing request for session %s with history: %s",
-            self._session_id,
-            " || ".join(summary_parts),
-        )
+                    lines.append(f"  Part {part_idx}: OTHER type={type(part).__name__}")
+
+        lines.append("=" * 80)
+        LOGGER.debug("\n".join(lines))
 
 
 def log_response_summary(

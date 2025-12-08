@@ -9,6 +9,7 @@ from google.genai import types
 from .actions import ActionExecutionError, ActionExecutor, ActionResult
 from .browser import BrowserController, ScreenshotCapture
 from .utils import encode_png
+from .video_recorder import VideoCapture
 
 
 @dataclass(frozen=True)
@@ -38,8 +39,9 @@ class ActionOutcome:
     screenshot: ScreenshotCapture
     tab_switched: bool = False
     confirmation_acknowledged: bool = False
+    video: Optional[VideoCapture] = None
 
-    def to_function_response(self) -> types.FunctionResponse:
+    def to_function_response(self, *, video_file: Optional[types.File] = None) -> types.FunctionResponse:
         """Translate the outcome to a Gemini SDK response object."""
 
         response_payload: Dict[str, Any] = dict(self.payload)
@@ -48,23 +50,33 @@ class ActionOutcome:
         response_payload.setdefault("url", getattr(self.screenshot.page, "url", ""))
         if self.tab_switched:
             response_payload.setdefault("tab_switched", True)
+        parts = [
+            types.FunctionResponsePart(
+                inline_data=types.FunctionResponseBlob(
+                    mime_type="image/png",
+                    data=self.screenshot.data,
+                )
+            )
+        ]
+
+        if video_file:
+            parts.append(
+                types.FunctionResponsePart(
+                    file_data=types.FunctionResponseFileData(
+                        file_uri=video_file.uri,
+                        mime_type=video_file.mime_type or "video/webm",
+                    )
+                )
+            )
 
         return types.FunctionResponse(
             name=self.request.name,
             response=response_payload,
-            parts=[
-                types.FunctionResponsePart(
-                    inline_data=types.FunctionResponseBlob(
-                        mime_type="image/png",
-                        data=self.screenshot.data,
-                    )
-                )
-            ],
+            parts=parts,
         )
 
     def broadcast_payload(self) -> Dict[str, Any]:
         """Snapshot of the outcome suitable for UI broadcasting."""
-
         return {
             "action_id": self.request.action_id,
             "success": self.success,
@@ -141,12 +153,14 @@ class ActionRunner:
             payload = dict(result.payload)
             success = result.error is None
             error = result.error
+            video = result.video
             if error and "error" not in payload:
                 payload["error"] = error
         except ActionExecutionError as exc:
             payload = {"error": str(exc)}
             success = False
             error = str(exc)
+            video = None
 
         outcome = await self._build_outcome(
             request,
@@ -154,6 +168,7 @@ class ActionRunner:
             success=success,
             error=error,
             confirmation_acknowledged=confirmation_granted,
+            video=video,
         )
         await self._notify_outcome(outcome, outcome_sink)
         return outcome
@@ -210,6 +225,7 @@ class ActionRunner:
         error: Optional[str],
         confirmation_acknowledged: bool,
         check_tab_switch: bool = True,
+        video: Optional[VideoCapture] = None,
     ) -> ActionOutcome:
         data = dict(payload)
         tab_switched = False
@@ -237,6 +253,7 @@ class ActionRunner:
             screenshot=screenshot,
             tab_switched=tab_switched,
             confirmation_acknowledged=confirmation_acknowledged,
+            video=video,
         )
 
     async def _capture_screenshot(self) -> ScreenshotCapture:

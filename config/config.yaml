@@ -1,0 +1,112 @@
+# Gemini Browser Configuration
+# All settings can be overridden via environment variables (see comments)
+# Environment variables take precedence over this file
+
+# =============================================================================
+# Agent Settings
+# =============================================================================
+agent:
+  # Gemini model to use (env: GEMINI_MODEL_NAME)
+  model_name: "gemini-2.5-computer-use-preview-10-2025"
+
+  # Maximum turns per conversation before stopping (env: GEMINI_TURN_LIMIT)
+  turn_limit: 1000
+
+  # API call timeout in seconds (env: GEMINI_CALL_TIMEOUT)
+  api_timeout: 60.0
+
+  # Thinking budget level: "none", "low", "medium", "high" (env: GEMINI_THINKING_LEVEL)
+  thinking_level: "low"
+
+# =============================================================================
+# Browser Settings
+# =============================================================================
+browser:
+  # Viewport dimensions (env: GEMINI_BROWSER_WIDTH, GEMINI_BROWSER_HEIGHT)
+  viewport_width: 1000
+  viewport_height: 1000
+
+  # Browser profile directory (env: GEMINI_BROWSER_PROFILE)
+  # Default: ~/.gemini-browser/profile
+  # user_data_dir: null
+
+  # Downloads directory (env: GEMINI_BROWSER_DOWNLOADS)
+  # Default: ~/Downloads/gemini-browser
+  # downloads_dir: null
+
+  # Delay after browser startup in seconds (env: GEMINI_BROWSER_STARTUP_DELAY)
+  startup_delay: 0.3
+
+  # Delay after tab activation in seconds (env: GEMINI_BROWSER_TAB_ACTIVATION_DELAY)
+  tab_activation_delay: 0.5
+
+  # Delay after closing a tab in seconds (env: GEMINI_BROWSER_TAB_CLOSE_DELAY)
+  tab_close_delay: 0.3
+
+# =============================================================================
+# Video Recording Settings
+# =============================================================================
+video:
+  # Enable the on-demand watch_video action and screencast encoding (env: GEMINI_VIDEO_RECORDING)
+  enabled: true
+
+  # Maximum frames to buffer (~100KB/frame, 1200 = ~120MB max)
+  max_frames: 1200
+
+  # Target frame count for encoding (~1 min at 24fps)
+  encoding_target_frames: 1440
+
+  # Maximum video size in MB to send to UI
+  max_size_mb: 20
+
+  # Video upload polling timeout in seconds
+  upload_poll_timeout: 30
+
+  # Video upload polling interval in seconds
+  upload_poll_interval: 0.5
+
+# =============================================================================
+# Action Timing Policy
+# =============================================================================
+action_policy:
+  # Default delay after actions to let page settle (env: GEMINI_ACTION_DELAY)
+  default_settle_delay: 2.0
+
+  # Delay after navigation actions (env: GEMINI_NAVIGATION_DELAY)
+  # Defaults to default_settle_delay if not set
+  navigation_settle_delay: null
+
+  # Pause duration during scroll actions (env: GEMINI_SCROLL_PAUSE)
+  scroll_pause: 0.5
+
+  # Delay before starting drag operation (env: GEMINI_DRAG_PREHOLD_DELAY)
+  drag_prehold_delay: 0.1
+
+  # Delay after completing drag operation (env: GEMINI_DRAG_POSTHOLD_DELAY)
+  drag_posthold_delay: 0.1
+
+  # Duration of explicit wait() action (env: GEMINI_WAIT_ACTION_DURATION)
+  wait_action_duration: 5.0
+
+# =============================================================================
+# UI Settings
+# =============================================================================
+ui:
+  # Maximum screenshots to keep in history carousel
+  max_screenshot_history: 50
+
+# =============================================================================
+# System Prompt
+# =============================================================================
+# The system prompt defines the agent's personality and behavior.
+# This is sent to Gemini at the start of each conversation.
+
+system_prompt: |
+  You are assisting a human user by operating a shared desktop browser.
+  - Execute only the task described in the most recent user message.
+  - As soon as the task is fulfilled, or if you are blocked (for example by CAPTCHAs, login walls, or missing information), stop calling tools and reply with a concise text update asking the user what to do next.
+  - Never continue exploring or switching tasks on your own once you have completed the request or hit a blocker.
+  - Do not make assumptions about new goals; wait for explicit instructions.
+  - When a link opens in a new tab, you will be automatically switched to that new tab. The action response will inform you with "tab_switched": true.
+  - When in a new tab, you cannot use "go_back" to return to the previous page - you would need to close the current tab and return to the previous one.
+  - Pay attention to tab switches in action responses to understand your current browsing context.

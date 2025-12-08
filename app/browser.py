@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Coroutine, Optional
@@ -10,7 +11,7 @@ from playwright.async_api import BrowserContext, Download, Page, async_playwrigh
 
 from .config import BrowserSettings, get_config
 from .downloads import DownloadManager
-from .utils import compress_png
+from .video_recorder import VideoCapture, VideoRecordingManager
 
 LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class BrowserController:
         self._startup_delay = cfg.startup_delay
         self._tab_activation_delay = cfg.tab_activation_delay
         self._tab_close_delay = cfg.tab_close_delay
+        self._video_recording_enabled = cfg.video_recording_enabled
 
         self._lock = asyncio.Lock()
         self._playwright = None
@@ -45,9 +47,21 @@ class BrowserController:
         self._download_manager = DownloadManager(self._downloads_dir)
         self._tasks: set[asyncio.Task[Any]] = set()
 
+        # Video recording manager (uses CDP screencast)
+        self._video_manager = VideoRecordingManager()
+        self._video_manager.set_viewport(*self._viewport)
+
     @property
     def viewport(self) -> tuple[int, int]:
         return self._viewport
+
+    @property
+    def video_recording_enabled(self) -> bool:
+        return self._video_recording_enabled
+
+    @property
+    def is_video_recording(self) -> bool:
+        return self._video_manager.is_recording
 
     @property
     def page(self) -> Page:
@@ -57,13 +71,17 @@ class BrowserController:
         return page
 
     async def ensure_started(self) -> Page:
+        start = time.perf_counter()
         async with self._lock:
             page = self._page
             if page and not page.is_closed():
+                LOGGER.debug("Browser already started; reusing existing page (%.2fs)", time.perf_counter() - start)
                 return page
-            return await self._start_locked()
+            page = await self._start_locked()
+            LOGGER.debug("Browser started fresh in %.2fs", time.perf_counter() - start)
+            return page
 
-    async def capture_viewport(self, *, compress: bool = True) -> ScreenshotCapture:
+    async def capture_viewport(self) -> ScreenshotCapture:
         restart_note: Optional[str] = None
         try:
             page = await self.ensure_started()
@@ -79,8 +97,7 @@ class BrowserController:
             else:
                 raise
 
-        payload = compress_png(data) if compress else data
-        return ScreenshotCapture(data=payload, page=page, restart_note=restart_note)
+        return ScreenshotCapture(data=data, page=page, restart_note=restart_note)
 
     async def close_current_tab(self) -> dict[str, Any]:
         async with self._lock:
@@ -142,13 +159,19 @@ class BrowserController:
             await playwright.stop()
 
     async def _start_locked(self) -> Page:
+        start = time.perf_counter()
         self._user_data_dir.mkdir(parents=True, exist_ok=True)
         self._downloads_dir.mkdir(parents=True, exist_ok=True)
 
+        LOGGER.debug("Starting Playwright and launching persistent context (profile=%s, downloads=%s)", self._user_data_dir, self._downloads_dir)
         self._playwright = await async_playwright().start()
+        LOGGER.debug("Playwright started in %.2fs", time.perf_counter() - start)
+
+        launch_start = time.perf_counter()
         context = await self._playwright.chromium.launch_persistent_context(
             user_data_dir=str(self._user_data_dir),
             headless=False,
+            channel="chrome",  # Use system Chrome for codec support (H.264/AAC)
             viewport={"width": self._viewport[0], "height": self._viewport[1]},
             ignore_https_errors=True,
             user_agent=(
@@ -166,6 +189,7 @@ class BrowserController:
             ignore_default_args=["--disable-extensions"],
             chromium_sandbox=False,
         )
+        LOGGER.debug("Persistent context launched in %.2fs", time.perf_counter() - launch_start)
         self._context = context
         context.on("page", self._handle_new_page)
         context.on("download", self._handle_download_event)  # type: ignore[arg-type]
@@ -240,6 +264,7 @@ class BrowserController:
             """
         )
 
+        page_start = time.perf_counter()
         page = context.pages[0] if context.pages else await context.new_page()
         self._page = page
         self._tab_switched = False
@@ -250,6 +275,12 @@ class BrowserController:
 
         # Short pause keeps Chromium from missing the first screenshot when the profile is cold.
         await asyncio.sleep(self._startup_delay)
+        LOGGER.debug(
+            "Page ready in %.2fs (including %.2fs startup sleep); total start %.2fs",
+            time.perf_counter() - page_start,
+            self._startup_delay,
+            time.perf_counter() - start,
+        )
         await page.bring_to_front()
         return page
 
@@ -305,3 +336,17 @@ class BrowserController:
             return
         if exc:
             LOGGER.error("Background task failed: %s", exc)
+
+    # -------------------------------------------------------------------------
+    # Video Recording (delegated to VideoRecordingManager)
+    # -------------------------------------------------------------------------
+
+    async def start_video_recording(self) -> None:
+        """Start recording video of browser actions using CDP screencast."""
+        page = self._page
+        if page and not page.is_closed():
+            await self._video_manager.start(page)
+
+    async def stop_video_recording(self, *, last_seconds: Optional[int] = None) -> Optional[VideoCapture]:
+        """Stop video recording and return the captured video."""
+        return await self._video_manager.stop(last_seconds=last_seconds)

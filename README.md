@@ -153,6 +153,27 @@ GEMINI_TURN_LIMIT=1000
 
 If you request the filters to be disabled and the API refuses, the code automatically retries with defaults and logs the downgrade.
 
+### Video Recording
+
+Use the `watch_video` action when you want Gemini to actually watch motion on the page (e.g., “watch this clip with me”, animations, loading spinners). The agent captures via CDP screencast for 1–60s (default 10s), encodes to WebM/MP4 (NVENC if available), uploads the file to Gemini, and attaches it to the action response. When the clip is small enough, the UI shows it under the screenshot panel.
+
+```bash
+# Video recording is enabled by default (to offer the watch_video action)
+# Disable it to remove the action and skip encoder setup:
+GEMINI_VIDEO_RECORDING=false
+```
+
+**Requirements:** ffmpeg must be installed for video encoding (`apt install ffmpeg` or `brew install ffmpeg`).
+
+### Chain of Thought (CoT) Display
+
+The UI displays Gemini's internal reasoning in a dedicated "Chain of Thought" panel. This helps you understand how the model is thinking about each step before it takes action.
+
+The thinking content is automatically streamed to the UI as Gemini reasons through the task, giving visibility into:
+- How Gemini interprets the current screenshot
+- What elements it identifies on the page
+- The reasoning behind its next action choice
+
 ---
 
 ## Project map

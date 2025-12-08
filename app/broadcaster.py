@@ -103,3 +103,15 @@ class WebSocketBroadcaster:
                 "confirmed": confirmed,
             }
         )
+
+    async def thinking(self, text: str) -> None:
+        """Send model's chain of thought to the UI."""
+        await self.send({"type": "thinking", "text": text})
+
+    async def session_video(self, video: Optional[str]) -> None:
+        """Send recorded session video to the UI."""
+        await self.send({"type": "session_video", "video": video})
+
+    async def screenshot(self, screenshot: Optional[str]) -> None:
+        """Send a standalone screenshot update to the UI."""
+        await self.send({"type": "screenshot", "screenshot": screenshot})

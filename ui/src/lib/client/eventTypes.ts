@@ -5,7 +5,10 @@ export const EVENT_TYPES = {
 	action: 'action',
 	actionResult: 'action_result',
 	confirmationRequired: 'confirmation_required',
-	confirmationResult: 'confirmation_result'
+	confirmationResult: 'confirmation_result',
+	thinking: 'thinking',
+	sessionVideo: 'session_video',
+	screenshot: 'screenshot'
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -57,6 +60,21 @@ export interface ConfirmationResultEvent {
 	confirmed?: boolean | null;
 }
 
+export interface ThinkingEvent {
+	type: typeof EVENT_TYPES.thinking;
+	text?: string;
+}
+
+export interface SessionVideoEvent {
+	type: typeof EVENT_TYPES.sessionVideo;
+	video?: string | null;
+}
+
+export interface ScreenshotEvent {
+	type: typeof EVENT_TYPES.screenshot;
+	screenshot?: string | null;
+}
+
 export type AgentEvent =
 	| MessageEvent
 	| StatusEvent
@@ -64,7 +82,10 @@ export type AgentEvent =
 	| ActionEvent
 	| ActionResultEvent
 	| ConfirmationRequiredEvent
-	| ConfirmationResultEvent;
+	| ConfirmationResultEvent
+	| ThinkingEvent
+	| SessionVideoEvent
+	| ScreenshotEvent;
 
 export type ClientRequest =
 	| {

@@ -10,12 +10,13 @@ from playwright.async_api import Page, TimeoutError as PlaywrightTimeoutError
 from .browser import BrowserController
 from .config import ActionPolicy, get_config
 from .utils import denormalize_point
+from .video_recorder import VideoCapture
 
 LOGGER = logging.getLogger(__name__)
 
 
-def action_success(payload: Optional[Dict[str, Any]] = None) -> "ActionResult":
-    return ActionResult(payload=dict(payload or {}))
+def action_success(payload: Optional[Dict[str, Any]] = None, *, video: Optional[VideoCapture] = None) -> "ActionResult":
+    return ActionResult(payload=dict(payload or {}), video=video)
 
 
 def action_failure(error: str, payload: Optional[Dict[str, Any]] = None) -> "ActionResult":
@@ -35,6 +36,7 @@ def action_from_payload(payload: Dict[str, Any]) -> "ActionResult":
 class ActionResult:
     payload: Dict[str, Any]
     error: Optional[str] = None
+    video: Optional[VideoCapture] = None
 
     @property
     def is_success(self) -> bool:

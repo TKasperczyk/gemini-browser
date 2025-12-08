@@ -3,9 +3,11 @@
 	import { classList } from '$lib/styles/classList';
 
 	type Variant = 'primary' | 'outline' | 'success' | 'danger';
+	type Size = 'md' | 'icon';
 
 	interface Props {
 		variant?: Variant;
+		size?: Size;
 		type?: HTMLButtonElement['type'];
 		class?: string;
 		disabled?: boolean;
@@ -13,6 +15,7 @@
 
 	let {
 		variant = 'primary',
+		size = 'md',
 		type = 'button',
 		class: className = '',
 		children,
@@ -22,7 +25,12 @@
 	}: Props & HTMLAttributes<HTMLButtonElement> = $props();
 
 	const baseClass =
-		'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-canvas)] disabled:pointer-events-none disabled:opacity-50';
+		'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-canvas)] disabled:pointer-events-none disabled:opacity-50';
+
+	const sizeClasses: Record<Size, string> = {
+		md: 'px-4 py-2',
+		icon: 'h-9 w-9 p-0'
+	};
 
 	const variantClasses: Record<Variant, string> = {
 		primary:
@@ -34,7 +42,12 @@
 	};
 
 	const classes = $derived(
-		classList(baseClass, variantClasses[variant] ?? variantClasses.primary, className)
+		classList(
+			baseClass,
+			sizeClasses[size] ?? sizeClasses.md,
+			variantClasses[variant] ?? variantClasses.primary,
+			className
+		)
 	);
 
 	function handleClick(

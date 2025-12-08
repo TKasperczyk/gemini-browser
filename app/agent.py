@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 from typing import Dict, Optional
 
@@ -9,6 +10,8 @@ from fastapi import WebSocket
 from .browser import BrowserController
 from .config import AppConfig, get_config
 from .session_worker import SessionWorker
+
+LOGGER = logging.getLogger(__name__)
 
 
 class AgentManager:
@@ -20,10 +23,12 @@ class AgentManager:
         self.sessions: Dict[str, SessionWorker] = {}
 
     async def register(self, session_id: str, websocket: WebSocket) -> SessionWorker:
+        LOGGER.debug("Registering session %s (waiting for browser startup)", session_id)
         session = self._create_session(session_id, websocket)
         self.sessions[session_id] = session
 
         await self.browser.ensure_started()
+        LOGGER.debug("Browser ready for session %s", session_id)
         await session.send_system(
             "info",
             "Browser session ready. You can interact with the window directly.",

@@ -11,11 +11,18 @@
 	let container: HTMLDivElement | null = null;
 	let autoScrollEnabled = $state(true);
 
+	// Track both count and last message content to trigger scroll on updates
 	const messageCount = $derived(messages.length);
+	const lastMessageText = $derived(messages.length > 0 ? messages[messages.length - 1].text : '');
+	const scrollTrigger = $derived(`${messageCount}:${lastMessageText.length}`);
 
 	function getBubbleClasses(message: ChatMessage): string {
 		if (message.kind === 'system') {
 			return getSystemClasses(message.level);
+		}
+
+		if (message.kind === 'thought') {
+			return 'self-start max-w-[90%] rounded-2xl border-l-2 border-[var(--color-text-tertiary)] bg-[var(--color-panel)]/30 px-4 py-2.5 text-xs leading-relaxed text-[var(--color-text-secondary)] break-words whitespace-pre-wrap font-mono';
 		}
 
 		return message.author === 'user'
@@ -52,7 +59,8 @@
 	}
 
 	$effect(() => {
-		const count = messageCount;
+		// Subscribe to scrollTrigger to react to both new messages and content updates
+		const trigger = scrollTrigger;
 		if (!container || !autoScrollEnabled) {
 			return;
 		}
@@ -61,10 +69,10 @@
 		const frame = requestAnimationFrame(() => {
 			const run = async () => {
 				await tick();
-				if (!container || !autoScrollEnabled || cancelled || messageCount !== count) {
+				if (!container || !autoScrollEnabled || cancelled || scrollTrigger !== trigger) {
 					return;
 				}
-				container.scrollTo({ top: container.scrollHeight });
+				container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
 			};
 			run();
 		});
