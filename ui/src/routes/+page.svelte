@@ -289,18 +289,10 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Gemini 2.5 Browser Pilot</title>
-</svelte:head>
-
 <div class="min-h-screen px-4 py-6 sm:px-6 lg:px-8">
 	<div class="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
 		<header class="space-y-6">
 			<div class="space-y-3">
-				<p class={LABEL_TEXT_MUTED}>Gemini 2.5 Browser Pilot</p>
-				<h1 class="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-					Command Gemini with a clean interface
-				</h1>
 				<StatusIndicator kind={session.status.kind} message={session.status.message} />
 			</div>
 
